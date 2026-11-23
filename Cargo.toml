@@ -1,6 +1,6 @@
 [package]
 name = "time-tz"
-version = "3.0.0-rc.6.0.0"
+version = "3.0.0-rc.6.0.1"
 edition = "2021"
 authors = ["Yuri Edward <yuri6037@outlook.com>"]
 description = "Implementation of tz database (IANA) for the time Rust crate."
@@ -29,7 +29,7 @@ time = { version = "0.3.7", features = ["macros", "wasm-bindgen"] }
 wasm-bindgen = "0.2.87"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.32.0", features = ["Win32_System_Time", "Win32_Foundation"], optional = true }
+windows-sys = { version = "0.61.2", features = ["Win32_System_Time", "Win32_Foundation"], optional = true }
 
 [build-dependencies]
 parse-zoneinfo = { version = "0.3" }
