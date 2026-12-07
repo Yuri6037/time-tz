@@ -278,4 +278,15 @@ mod tests {
             assert_eq!(tz, timezones::get_by_name(iana));
         }
     }
+
+    #[test]
+    fn zone_line() {
+        let dt = datetime!(2004-10-31 1:59:59).assume_timezone(timezones::db::asia::ALMATY);
+        assert!(!dt.is_ambiguous());
+        assert_eq!(dt.unwrap().unix_timestamp(), 1099162799);
+        let off = OffsetDateTime::from_unix_timestamp(-1830380400).unwrap().to_timezone(timezones::db::africa::BISSAU).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, -3600);
+    }
 }

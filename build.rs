@@ -28,7 +28,7 @@
 
 // Code inspired from https://github.com/chronotope/chrono-tz/blob/main/chrono-tz-build/src/lib.rs
 
-use parse_zoneinfo::line::{Line, LineParser};
+use parse_zoneinfo::line::Line;
 use parse_zoneinfo::table::{Table, TableBuilder};
 use parse_zoneinfo::transitions::TableTransitions;
 use serde::Deserialize;
@@ -260,14 +260,10 @@ fn main() {
             }
         });
     let mut builder = TableBuilder::new();
-    let parser = LineParser::default();
     for line in lines {
-        match parser.parse_str(&line).expect(PARSE_FAILURE) {
+        match Line::new(&line).expect(PARSE_FAILURE) {
             Line::Space => {}
-            Line::Zone(v) => builder.add_zone_line(v).expect(PARSE_FAILURE),
-            Line::Continuation(v) => builder.add_continuation_line(v).expect(PARSE_FAILURE),
-            Line::Rule(v) => builder.add_rule_line(v).expect(PARSE_FAILURE),
-            Line::Link(v) => builder.add_link_line(v).expect(PARSE_FAILURE),
+            l => builder.add_line(l).expect(PARSE_FAILURE)
         }
     }
     let table = builder.build();
