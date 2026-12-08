@@ -115,7 +115,7 @@
 ./America/Fort_Wayne	EST5EDT,M3.2.0,M11.1.0
 ./America/Fortaleza	<-03>3
 ./America/Glace_Bay	AST4ADT,M3.2.0,M11.1.0
-./America/Godthab	<-02>2<-01>,M3.5.0/-1,M10.5.0/0
+./America/Godthab	<-03>3<-02>,M3.5.0/-2,M10.5.0/-1
 ./America/Goose_Bay	AST4ADT,M3.2.0,M11.1.0
 ./America/Grand_Turk	EST5EDT,M3.2.0,M11.1.0
 ./America/Grenada	AST4
@@ -175,7 +175,7 @@
 ./America/North_Dakota/Beulah	CST6CDT,M3.2.0,M11.1.0
 ./America/North_Dakota/Center	CST6CDT,M3.2.0,M11.1.0
 ./America/North_Dakota/New_Salem	CST6CDT,M3.2.0,M11.1.0
-./America/Nuuk	<-02>2<-01>,M3.5.0/-1,M10.5.0/0
+./America/Nuuk	<-03>3<-02>,M3.5.0/-2,M10.5.0/-1
 ./America/Ojinaga	CST6CDT,M3.2.0,M11.1.0
 ./America/Panama	EST5
 ./America/Pangnirtung	EST5EDT,M3.2.0,M11.1.0
@@ -199,7 +199,7 @@
 ./America/Santiago	<-04>4<-03>,M9.1.6/24,M4.1.6/24
 ./America/Santo_Domingo	AST4
 ./America/Sao_Paulo	<-03>3
-./America/Scoresbysund	<-02>2<-01>,M3.5.0/-1,M10.5.0/0
+./America/Scoresbysund	<-03>3<-02>,M3.5.0/-2,M10.5.0/-1
 ./America/Shiprock	MST7MDT,M3.2.0,M11.1.0
 ./America/Sitka	AKST9AKDT,M3.2.0,M11.1.0
 ./America/St_Barthelemy	AST4
