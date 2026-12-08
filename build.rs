@@ -263,7 +263,7 @@ fn main() {
     for line in lines {
         match Line::new(&line).expect(PARSE_FAILURE) {
             Line::Space => {}
-            l => builder.add_line(l).expect(PARSE_FAILURE)
+            l => builder.add_line(l).expect(PARSE_FAILURE),
         }
     }
     let table = builder.build();
