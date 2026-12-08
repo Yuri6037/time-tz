@@ -87,7 +87,7 @@ fn quoted_name(input: &str) -> Result<&str> {
 }
 
 fn unquoted_name(input: &str) -> Result<&str> {
-    take_while_m_n(3, TZNAME_MAX, |c: char| c.is_alphabetic())(input)
+    take_while_m_n(2, TZNAME_MAX, |c: char| c.is_alphabetic())(input)
 }
 
 fn name(input: &str) -> Result<&str> {
