@@ -33,12 +33,12 @@ use time::{Date, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset};
 use crate::{OffsetResult, OffsetResultExt, PrimitiveDateTimeExt, TimeZone, ToTimezone};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
-pub struct ZonedDateTime<'a, T: TimeZone> {
+pub struct ZonedDateTime<'a, T: TimeZone<'a>> {
     date_time: OffsetDateTime,
     timezone: &'a T,
 }
 
-impl<'a, T: TimeZone> ZonedDateTime<'a, T> {
+impl<'a, T: TimeZone<'a>> ZonedDateTime<'a, T> {
     pub fn from_local(
         date_time: PrimitiveDateTime,
         timezone: &'a T,
@@ -109,7 +109,7 @@ impl<'a, T: TimeZone> ZonedDateTime<'a, T> {
     }
 
     /// Replaces the timezone component of this ZonedDateTime.
-    pub fn replace_timezone<T1: TimeZone>(self, timezone: &T1) -> ZonedDateTime<'_, T1> {
+    pub fn replace_timezone<'b, T1: TimeZone<'b>>(self, timezone: &'b T1) -> ZonedDateTime<'b, T1> {
         ZonedDateTime::from_utc(self.date_time, timezone)
     }
 }
@@ -153,7 +153,7 @@ impl Duration {
     }
 }
 
-impl<'a, T: TimeZone> Add<Duration> for ZonedDateTime<'a, T> {
+impl<'a, T: TimeZone<'a>> Add<Duration> for ZonedDateTime<'a, T> {
     type Output = ZonedDateTime<'a, T>;
 
     fn add(self, rhs: Duration) -> Self::Output {
@@ -174,7 +174,7 @@ impl<'a, T: TimeZone> Add<Duration> for ZonedDateTime<'a, T> {
     }
 }
 
-impl<'a, T: TimeZone> Sub<Duration> for ZonedDateTime<'a, T> {
+impl<'a, T: TimeZone<'a>> Sub<Duration> for ZonedDateTime<'a, T> {
     type Output = ZonedDateTime<'a, T>;
 
     fn sub(self, rhs: Duration) -> Self::Output {

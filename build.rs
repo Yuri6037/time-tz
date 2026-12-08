@@ -33,7 +33,7 @@ use parse_zoneinfo::table::{Table, TableBuilder};
 use parse_zoneinfo::transitions::TableTransitions;
 use serde::Deserialize;
 use serde_xml_rs::from_str;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -68,7 +68,7 @@ struct SupplementalData {
 }
 
 fn parse_win_cldr_db() -> phf_codegen::Map<String> {
-    let path = Path::new("win_cldr_data/windowsZones.xml");
+    let path = Path::new("etc_data/windowsZones.xml");
     let data = std::fs::read_to_string(path).expect("Failed to read windows CLDR database");
     let data: SupplementalData = from_str(&data).expect("Failed to parse windows CLDR database");
     let mut map = phf_codegen::Map::new();
@@ -96,6 +96,22 @@ fn parse_win_cldr_db() -> phf_codegen::Map<String> {
                 &zone_name_static,
             );
         }
+    }
+    map
+}
+
+fn parse_tzdb() -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let path = Path::new("etc_data/tzdb.txt");
+    let file = File::open(path).expect("Failed to open TZDB file");
+    let reader = BufReader::new(file).lines();
+    for line in reader {
+        let line = line.expect("Failed to parse TZDB file");
+        let line = line.trim();
+        let mut split = line.split("\t");
+        let zone_name = &split.next().expect("Failed to parse TZDB file")[2..];
+        let tzstr = split.next().expect("Failed to parse TZDB file");
+        map.insert(zone_name.to_string(), tzstr.to_string());
     }
     map
 }
@@ -171,11 +187,12 @@ fn get_zone_name_static(zone: &str) -> String {
         .to_uppercase()
 }
 
-fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table) -> std::io::Result<()> {
+fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table, tzdb: &HashMap<String, String>) -> std::io::Result<()> {
     let zones: BTreeSet<&String> = table.zonesets.keys().chain(table.links.keys()).collect();
     let mut map = phf_codegen::Map::new();
     let mut root = ModuleTree::new("db");
     for zone in zones {
+        let tzstr = tzdb.get(zone);
         let timespans = table.timespans(zone).unwrap();
         let zone_name_static = get_zone_name_static(zone);
         writeln!(
@@ -184,6 +201,11 @@ fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table) -> std::i
             zone_name_static
         )?;
         writeln!(file, "    name: \"{}\",", zone)?;
+        if let Some(tzstr) = tzstr {
+            writeln!(file, "    tzstr: Some(\"{}\"),", tzstr)?;
+        } else {
+            writeln!(file, "    tzstr: None,")?;
+        }
         writeln!(
             file,
             "    first: FixedTimespan {{ utc_offset: {}, dst_offset: {}, name: \"{}\" }},",
@@ -217,14 +239,14 @@ fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table) -> std::i
     Ok(())
 }
 
-fn write_timezones_file(table: &Table) {
+fn write_timezones_file(table: &Table, tzdb: &HashMap<String, String>) {
     let path = std::env::var_os("OUT_DIR")
         .map(PathBuf::from)
         .expect("Couldn't obtain cargo OUT_DIR")
         .join("timezones.rs");
     let file = File::create(path).expect("Couldn't create timezones file");
     let mut writer = BufWriter::new(file);
-    internal_write_timezones(&mut writer, table).expect("Couldn't write timezones file");
+    internal_write_timezones(&mut writer, table, tzdb).expect("Couldn't write timezones file");
 }
 
 fn main() {
@@ -267,7 +289,8 @@ fn main() {
         }
     }
     let table = builder.build();
-    write_timezones_file(&table);
+    let tzdb = parse_tzdb();
+    write_timezones_file(&table, &tzdb);
     //Only run when tz database actually changes (avoids re-running complex logic).
     println!("cargo:rerun-if-changed=./tz");
 }

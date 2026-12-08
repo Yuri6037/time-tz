@@ -34,6 +34,8 @@ use time::{OffsetDateTime, UtcOffset};
 
 //Inspired from https://github.com/chronotope/chrono-tz/blob/main/src/timezone_impl.rs
 
+const TS_2100: i64 = 4099680000;
+
 struct Span {
     start: Option<i64>,
     end: Option<i64>,
@@ -74,6 +76,7 @@ pub struct FixedTimespan {
 #[derive(Debug, PartialEq, Eq, Hash)]
 pub struct FixedTimespanSet {
     pub name: &'static str,
+    pub tzstr: Option<&'static str>,
     pub first: FixedTimespan,
     pub others: &'static [(i64, FixedTimespan)],
 }
@@ -127,22 +130,44 @@ impl Index<usize> for FixedTimespanSet {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub struct TzOffset {
-    timespan: &'static FixedTimespan,
+struct PosixOffset {
+    offset: UtcOffset,
+    is_dst: bool,
+    name: &'static str
 }
 
-impl Offset for TzOffset {
+#[derive(Debug, PartialEq, Eq)]
+enum TzOffsetInner {
+    Timespan(&'static FixedTimespan),
+    Posix(PosixOffset)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct TzOffset {
+    inner: TzOffsetInner
+}
+
+impl Offset<'static> for TzOffset {
     fn to_utc(&self) -> UtcOffset {
-        UtcOffset::from_whole_seconds((self.timespan.utc_offset + self.timespan.dst_offset) as i32)
-            .unwrap()
+        match &self.inner {
+            TzOffsetInner::Timespan(t) => UtcOffset::from_whole_seconds((t.utc_offset + t.dst_offset) as i32)
+                .unwrap(),
+            TzOffsetInner::Posix(off) => off.offset,
+        }
     }
 
-    fn name(&self) -> &str {
-        self.timespan.name
+    fn name(&self) -> &'static str {
+        match &self.inner {
+            TzOffsetInner::Timespan(t) => &t.name,
+            TzOffsetInner::Posix(off) => &off.name
+        }
     }
 
     fn is_dst(&self) -> bool {
-        self.timespan.dst_offset > 0
+        match &self.inner {
+            TzOffsetInner::Timespan(t) => t.dst_offset > 0,
+            TzOffsetInner::Posix(off) => off.is_dst
+        }
     }
 }
 
@@ -151,64 +176,89 @@ pub struct Tz {
     set: &'static FixedTimespanSet,
 }
 
-impl TimeZone for Tz {
+#[cfg(feature = "posix-tz")]
+fn get_offset_utc_beyond(tzstr: &'static str, date_time: &OffsetDateTime) -> Option<TzOffset> {
+    let tz = crate::posix_tz::PosixTz::parse(tzstr).ok()?;
+    let off = tz.get_offset(date_time).ok()?;
+    Some(TzOffset {
+        inner: TzOffsetInner::Posix(PosixOffset {
+            name: off.name(),
+            offset: off.to_utc(),
+            is_dst: off.is_dst(),
+        })
+    })
+}
+
+impl TimeZone<'static> for Tz {
     type Offset = TzOffset;
 
     fn get_offset_utc(&self, date_time: &OffsetDateTime) -> TzOffset {
         let timestamp = date_time.unix_timestamp();
+        #[cfg(feature = "posix-tz")]
+        if let Some(tzstr) = self.set.tzstr && timestamp > TS_2100 {
+            if let Some(off) = get_offset_utc_beyond(tzstr, date_time) {
+                return off;
+            }
+        }
         let index =
             binary_search(0, self.set.len(), |i| self.set.span_utc(i).cmp(timestamp)).unwrap();
         TzOffset {
-            timespan: &self.set[index],
+            inner: TzOffsetInner::Timespan(&self.set[index]),
         }
     }
 
     fn get_offset_local(&self, date_time: &OffsetDateTime) -> OffsetResult<Self::Offset> {
         let timestamp = date_time.unix_timestamp();
+        #[cfg(feature = "posix-tz")]
+        if let Some(tzstr) = self.set.tzstr && timestamp > TS_2100 {
+            if let Some(off) = get_offset_utc_beyond(tzstr, date_time) {
+                return Ok(off);
+            }
+        }
         if let Some(i) = binary_search(0, self.set.len(), |i| self.set.span_local(i).cmp(timestamp))
         {
             return if self.set.len() == 1 {
                 Ok(TzOffset {
-                    timespan: &self.set[i],
+                    inner: TzOffsetInner::Timespan(&self.set[i]),
                 })
             } else if i == 0 && self.set.span_local(1).contains(timestamp) {
                 Err(OffsetError::Ambiguous(
                     TzOffset {
-                        timespan: &self.set[0],
+                        inner: TzOffsetInner::Timespan(&self.set[0]),
                     },
                     TzOffset {
-                        timespan: &self.set[1],
+                        inner: TzOffsetInner::Timespan(&self.set[1]),
                     },
                 ))
             } else if i == 0 {
                 Ok(TzOffset {
-                    timespan: &self.set[0],
+                    inner: TzOffsetInner::Timespan(&self.set[0]),
                 })
             } else if self.set.span_local(i - 1).contains(timestamp) {
                 Err(OffsetError::Ambiguous(
                     TzOffset {
-                        timespan: &self.set[i - 1],
+                        inner: TzOffsetInner::Timespan(&self.set[i - 1]),
                     },
                     TzOffset {
-                        timespan: &self.set[i],
+                        inner: TzOffsetInner::Timespan(&self.set[i]),
                     },
                 ))
             } else if i == self.set.len() - 1 {
                 Ok(TzOffset {
-                    timespan: &self.set[i],
+                    inner: TzOffsetInner::Timespan(&self.set[i]),
                 })
             } else if self.set.span_local(i + 1).contains(timestamp) {
                 Err(OffsetError::Ambiguous(
                     TzOffset {
-                        timespan: &self.set[i],
+                        inner: TzOffsetInner::Timespan(&self.set[i]),
                     },
                     TzOffset {
-                        timespan: &self.set[i + 1],
+                        inner: TzOffsetInner::Timespan(&self.set[i + 1]),
                     },
                 ))
             } else {
                 Ok(TzOffset {
-                    timespan: &self.set[i],
+                    inner: TzOffsetInner::Timespan(&self.set[i]),
                 })
             };
         }
@@ -217,7 +267,7 @@ impl TimeZone for Tz {
 
     fn get_offset_primary(&self) -> Self::Offset {
         TzOffset {
-            timespan: &self.set.first,
+            inner: TzOffsetInner::Timespan(&self.set.first),
         }
     }
 

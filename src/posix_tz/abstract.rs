@@ -42,12 +42,12 @@ pub struct ExpandedTzOffset<'a> {
     is_dst: bool,
 }
 
-impl<'a> crate::Offset for ExpandedTzOffset<'a> {
+impl<'a> crate::Offset<'a> for ExpandedTzOffset<'a> {
     fn to_utc(&self) -> UtcOffset {
         self.mode.offset
     }
 
-    fn name(&self) -> &str {
+    fn name(&self) -> &'a str {
         self.mode.name
     }
 

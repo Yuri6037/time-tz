@@ -153,7 +153,7 @@ pub enum ParsedTz<'a> {
     Expanded((Std<'a>, Option<Dst<'a>>)),
 }
 
-pub fn parse_intermediate(input: &str) -> Result<ParsedTz, ParseError> {
+pub fn parse_intermediate(input: &str) -> Result<ParsedTz<'_>, ParseError<'_>> {
     let (_, inner) = entry(input).map_err(|v| match v {
         Err::Incomplete(_) => {
             panic!("According to nom docs this case is impossible with complete API.")

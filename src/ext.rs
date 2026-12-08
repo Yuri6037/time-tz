@@ -52,7 +52,7 @@ pub trait OffsetDateTimeExt: sealing::OffsetDateTimeExt {
     /// # Arguments
     ///
     /// * `tz`: the target timezone.
-    fn with_timezone<'a, T: TimeZone>(&self, tz: &'a T) -> zoned::ZonedDateTime<'a, T>;
+    fn with_timezone<'a, T: TimeZone<'a>>(&self, tz: &'a T) -> zoned::ZonedDateTime<'a, T>;
 }
 
 /// This trait is sealed and is only implemented in this library.
@@ -67,7 +67,7 @@ pub trait PrimitiveDateTimeExt: sealing::PrimitiveDateTimeExt {
     /// * `tz`: the target timezone.
     ///
     /// returns: `OffsetResult<OffsetDateTime>`
-    fn assume_timezone<T: TimeZone>(&self, tz: &T) -> OffsetResult<OffsetDateTime>;
+    fn assume_timezone<'a, T: TimeZone<'a>>(&self, tz: &T) -> OffsetResult<OffsetDateTime>;
 
     /// Creates a new [OffsetDateTime](OffsetDateTime) with the proper offset in the given timezone.
     ///
@@ -78,7 +78,7 @@ pub trait PrimitiveDateTimeExt: sealing::PrimitiveDateTimeExt {
     /// * `tz`: the target timezone.
     ///
     /// returns: OffsetDateTime
-    fn assume_timezone_utc<T: TimeZone>(&self, tz: &T) -> OffsetDateTime;
+    fn assume_timezone_utc<'a, T: TimeZone<'a>>(&self, tz: &T) -> OffsetDateTime;
 
     /// Creates a new [ZonedDateTime](crate::ZonedDateTime) from this [PrimitiveDateTime](PrimitiveDateTime).
     ///
@@ -87,7 +87,7 @@ pub trait PrimitiveDateTimeExt: sealing::PrimitiveDateTimeExt {
     /// # Arguments
     ///
     /// * `tz`: the target timezone.
-    fn with_timezone<T: TimeZone>(self, tz: &T) -> OffsetResult<zoned::ZonedDateTime<'_, T>>;
+    fn with_timezone<'a, T: TimeZone<'a>>(self, tz: &'a T) -> OffsetResult<zoned::ZonedDateTime<'a, T>>;
 }
 
 pub trait OffsetResultExt<T>: sealing::OffsetResultExt {
@@ -102,7 +102,7 @@ pub trait OffsetResultExt<T>: sealing::OffsetResultExt {
 }
 
 impl PrimitiveDateTimeExt for PrimitiveDateTime {
-    fn assume_timezone<T: TimeZone>(&self, tz: &T) -> OffsetResult<OffsetDateTime> {
+    fn assume_timezone<'a, T: TimeZone<'a>>(&self, tz: &T) -> OffsetResult<OffsetDateTime> {
         match tz.get_offset_local(&self.assume_utc()) {
             Ok(a) => Ok(self.assume_offset(a.to_utc())),
             Err(e) => match e {
@@ -115,12 +115,12 @@ impl PrimitiveDateTimeExt for PrimitiveDateTime {
         }
     }
 
-    fn assume_timezone_utc<T: TimeZone>(&self, tz: &T) -> OffsetDateTime {
+    fn assume_timezone_utc<'a, T: TimeZone<'a>>(&self, tz: &T) -> OffsetDateTime {
         let offset = tz.get_offset_utc(&self.assume_utc());
         self.assume_offset(offset.to_utc())
     }
 
-    fn with_timezone<T: TimeZone>(self, tz: &T) -> OffsetResult<zoned::ZonedDateTime<'_, T>> {
+    fn with_timezone<'a, T: TimeZone<'a>>(self, tz: &'a T) -> OffsetResult<zoned::ZonedDateTime<'a, T>> {
         zoned::ZonedDateTime::from_local(self, tz)
     }
 }
@@ -134,12 +134,12 @@ impl OffsetDateTimeExt for OffsetDateTime {
         }
     }
 
-    fn with_timezone<'a, T: TimeZone>(&self, tz: &'a T) -> zoned::ZonedDateTime<'a, T> {
+    fn with_timezone<'a, T: TimeZone<'a>>(&self, tz: &'a T) -> zoned::ZonedDateTime<'a, T> {
         zoned::ZonedDateTime::from_utc(self.to_utc(), tz)
     }
 }
 
-impl<T: TimeZone> ToTimezone<&T> for OffsetDateTime {
+impl<'a, T: TimeZone<'a>> ToTimezone<&T> for OffsetDateTime {
     type Out = OffsetDateTime;
     type CheckedOut = Option<OffsetDateTime>;
 

@@ -99,7 +99,7 @@ pub struct PosixTzOffset<'a> {
     inner: r#abstract::TzOrExpandedOffset<'a>,
 }
 
-impl<'a> Offset for PosixTzOffset<'a> {
+impl<'a> Offset<'a> for PosixTzOffset<'a> {
     fn to_utc(&self) -> UtcOffset {
         match &self.inner {
             r#abstract::TzOrExpandedOffset::Expanded(v) => v.to_utc(),
@@ -107,7 +107,7 @@ impl<'a> Offset for PosixTzOffset<'a> {
         }
     }
 
-    fn name(&self) -> &str {
+    fn name(&self) -> &'a str {
         match &self.inner {
             r#abstract::TzOrExpandedOffset::Expanded(v) => v.name(),
             r#abstract::TzOrExpandedOffset::Tz(v) => v.name(),
@@ -140,7 +140,7 @@ impl<'a> PosixTz<'a> {
     ///
     /// Returns a [ParseError](crate::posix_tz::ParseError) if the given string is not a valid
     /// POSIX "timezone".
-    pub fn parse(input: &'a str) -> Result<PosixTz<'a>, ParseError> {
+    pub fn parse(input: &'a str) -> Result<PosixTz<'a>, ParseError<'a>> {
         let intermediate = intermediate::parse_intermediate(input)?;
         let inner = r#abstract::parse_abstract(intermediate)?;
         Ok(PosixTz { inner })

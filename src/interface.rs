@@ -51,21 +51,21 @@ pub trait ToTimezone<T> {
 }
 
 /// This trait represents a particular timezone offset.
-pub trait Offset {
+pub trait Offset<'a> {
     /// Converts this timezone offset to a [UtcOffset](UtcOffset).
     fn to_utc(&self) -> UtcOffset;
 
     /// Returns the name of this offset.
-    fn name(&self) -> &str;
+    fn name(&self) -> &'a str;
 
     /// Returns true if this offset is DST in the corresponding timezone, false otherwise.
     fn is_dst(&self) -> bool;
 }
 
 /// This trait represents a timezone provider.
-pub trait TimeZone {
+pub trait TimeZone<'a> {
     /// The type of offset.
-    type Offset: Offset;
+    type Offset: Offset<'a>;
 
     /// Search for the given date time offset (assuming it is UTC) in this timezone.
     fn get_offset_utc(&self, date_time: &OffsetDateTime) -> Self::Offset;

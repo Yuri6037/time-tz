@@ -289,4 +289,13 @@ mod tests {
         let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
         assert_eq!(offs, -3600);
     }
+
+    #[test]
+    #[cfg(feature = "posix-tz")]
+    fn after2100() {
+        let off = OffsetDateTime::from_unix_timestamp(4118083200).unwrap().to_timezone(timezones::db::america::NEW_YORK).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, -14400);
+    }
 }

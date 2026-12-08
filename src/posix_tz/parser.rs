@@ -82,32 +82,32 @@ pub enum Tz<'a> {
     Expanded { std: Std<'a>, dst: Option<Dst<'a>> },
 }
 
-fn quoted_name(input: &str) -> Result<&str> {
+fn quoted_name(input: &str) -> Result<'_, &str> {
     delimited(cchar('<'), is_not("<>"), cchar('>'))(input)
 }
 
-fn unquoted_name(input: &str) -> Result<&str> {
+fn unquoted_name(input: &str) -> Result<'_, &str> {
     take_while_m_n(3, TZNAME_MAX, |c: char| c.is_alphabetic())(input)
 }
 
-fn name(input: &str) -> Result<&str> {
+fn name(input: &str) -> Result<'_, &str> {
     alt((quoted_name, unquoted_name))(input)
 }
 
-fn time_component(input: &str) -> Result<u8> {
+fn time_component(input: &str) -> Result<'_, u8> {
     map_res(digit1, |v: &str| v.parse::<u8>())(input)
 }
 
-fn time_component_opt(input: &str) -> Result<u8> {
+fn time_component_opt(input: &str) -> Result<'_, u8> {
     let (v, v1) = preceded(cchar(':'), time_component)(input)?;
     Ok((v, v1))
 }
 
-fn sign(input: &str) -> Result<char> {
+fn sign(input: &str) -> Result<'_, char> {
     alt((cchar('+'), cchar('-')))(input)
 }
 
-fn time(input: &str) -> Result<Time> {
+fn time(input: &str) -> Result<'_, Time> {
     tuple((
         time_component,
         opt(time_component_opt),
@@ -116,7 +116,7 @@ fn time(input: &str) -> Result<Time> {
     .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
-fn time_opt(input: &str) -> Result<Time> {
+fn time_opt(input: &str) -> Result<'_, Time> {
     preceded(
         cchar('/'),
         tuple((
@@ -128,22 +128,22 @@ fn time_opt(input: &str) -> Result<Time> {
     .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
-fn offset(input: &str) -> Result<Offset> {
+fn offset(input: &str) -> Result<'_, Offset> {
     let (input, (sign, time)) = tuple((opt(sign), time))(input)?;
     let positive = sign.map(|v| v == '+').unwrap_or(true);
     Ok((input, Offset { positive, time }))
 }
 
-fn date_j(input: &str) -> Result<Date> {
+fn date_j(input: &str) -> Result<'_, Date> {
     preceded(cchar('J'), map_res(digit1, |v: &str| v.parse::<u16>()))(input)
         .map(|(input, n)| (input, Date::J(n)))
 }
 
-fn date_n(input: &str) -> Result<Date> {
+fn date_n(input: &str) -> Result<'_, Date> {
     map_res(digit1, |v: &str| v.parse::<u16>())(input).map(|(input, n)| (input, Date::N(n)))
 }
 
-fn date_m(input: &str) -> Result<Date> {
+fn date_m(input: &str) -> Result<'_, Date> {
     tuple((
         preceded(cchar('M'), map_res(digit1, |v: &str| v.parse::<u8>())),
         preceded(cchar('.'), map_res(digit1, |v: &str| v.parse::<u8>())),
@@ -152,11 +152,11 @@ fn date_m(input: &str) -> Result<Date> {
     .map(|(input, (m, n, d))| (input, Date::M { m, n, d }))
 }
 
-fn date(input: &str) -> Result<Date> {
+fn date(input: &str) -> Result<'_, Date> {
     alt((date_j, date_m, date_n))(input)
 }
 
-fn rule(input: &str) -> Result<Rule> {
+fn rule(input: &str) -> Result<'_, Rule> {
     tuple((
         preceded(cchar(','), tuple((date, opt(time_opt)))),
         preceded(cchar(','), tuple((date, opt(time_opt)))),
@@ -164,24 +164,24 @@ fn rule(input: &str) -> Result<Rule> {
     .map(|(input, (start, end))| (input, Rule { start, end }))
 }
 
-fn std(input: &str) -> Result<Std> {
+fn std(input: &str) -> Result<'_, Std<'_>> {
     tuple((name, offset))(input).map(|(input, (name, offset))| (input, Std { name, offset }))
 }
 
-fn dst(input: &str) -> Result<Dst> {
+fn dst(input: &str) -> Result<'_, Dst<'_>> {
     tuple((name, opt(offset), opt(rule)))(input)
         .map(|(input, (name, offset, rule))| (input, Dst { name, offset, rule }))
 }
 
-fn tz_short(input: &str) -> Result<Tz> {
+fn tz_short(input: &str) -> Result<'_, Tz<'_>> {
     preceded(cchar(':'), name)(input).map(|(input, name)| (input, Tz::Short(name)))
 }
 
-fn tz_expanded(input: &str) -> Result<Tz> {
+fn tz_expanded(input: &str) -> Result<'_, Tz<'_>> {
     tuple((std, opt(dst)))(input).map(|(input, (std, dst))| (input, Tz::Expanded { std, dst }))
 }
 
-pub fn entry(input: &str) -> Result<Tz> {
+pub fn entry(input: &str) -> Result<'_, Tz<'_>> {
     terminated(alt((tz_short, tz_expanded)), eof)(input)
 }
 
