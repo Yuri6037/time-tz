@@ -1,6 +1,6 @@
 [package]
 name = "time-tz"
-version = "4.0.0-rc.1.0.0"
+version = "4.0.0"
 edition = "2024"
 authors = ["Yuri Edward <yuri6037@outlook.com>"]
 description = "Implementation of tz database (IANA) for the time Rust crate."
