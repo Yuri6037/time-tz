@@ -34,6 +34,7 @@ use time::{OffsetDateTime, UtcOffset};
 
 //Inspired from https://github.com/chronotope/chrono-tz/blob/main/src/timezone_impl.rs
 
+#[cfg(feature = "posix-tz")]
 const TS_2100: i64 = 4099680000;
 
 struct Span {
@@ -129,6 +130,7 @@ impl Index<usize> for FixedTimespanSet {
     }
 }
 
+#[cfg(feature = "posix-tz")]
 #[derive(Debug, PartialEq, Eq)]
 struct PosixOffset {
     offset: UtcOffset,
@@ -139,6 +141,7 @@ struct PosixOffset {
 #[derive(Debug, PartialEq, Eq)]
 enum TzOffsetInner {
     Timespan(&'static FixedTimespan),
+    #[cfg(feature = "posix-tz")]
     Posix(PosixOffset)
 }
 
@@ -152,6 +155,7 @@ impl Offset<'static> for TzOffset {
         match &self.inner {
             TzOffsetInner::Timespan(t) => UtcOffset::from_whole_seconds((t.utc_offset + t.dst_offset) as i32)
                 .unwrap(),
+            #[cfg(feature = "posix-tz")]
             TzOffsetInner::Posix(off) => off.offset,
         }
     }
@@ -159,6 +163,7 @@ impl Offset<'static> for TzOffset {
     fn name(&self) -> &'static str {
         match &self.inner {
             TzOffsetInner::Timespan(t) => &t.name,
+            #[cfg(feature = "posix-tz")]
             TzOffsetInner::Posix(off) => &off.name
         }
     }
@@ -166,6 +171,7 @@ impl Offset<'static> for TzOffset {
     fn is_dst(&self) -> bool {
         match &self.inner {
             TzOffsetInner::Timespan(t) => t.dst_offset > 0,
+            #[cfg(feature = "posix-tz")]
             TzOffsetInner::Posix(off) => off.is_dst
         }
     }
