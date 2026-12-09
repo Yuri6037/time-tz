@@ -40,8 +40,13 @@ impl Time {
     }
 
     pub fn to_time(&self) -> time::Time {
+        // WTF rust time lib is pile of crap unable to support hour 24, so convert it to hour 0!!
+        let mut hh = self.hh;
+        if hh == 24 {
+            hh = 0;
+        }
         // Here unwrap should always pass because component range is checked in is_valid_range.
-        time::Time::from_hms(self.hh, self.mm.unwrap_or(0), self.ss.unwrap_or(0)).unwrap()
+        time::Time::from_hms(hh, self.mm.unwrap_or(0), self.ss.unwrap_or(0)).unwrap()
     }
 
     fn is_valid_range(&self) -> bool {
