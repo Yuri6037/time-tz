@@ -300,5 +300,33 @@ mod tests {
         let (h, m, s) = off.as_hms();
         let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
         assert_eq!(offs, -14400);
+        let off = OffsetDateTime::from_unix_timestamp(4141760400).unwrap().to_timezone(timezones::db::australia::SYDNEY).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 39600);
+        let off = OffsetDateTime::from_unix_timestamp(4102444800).unwrap().to_timezone(timezones::db::australia::SYDNEY).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 39600);
+        let off = OffsetDateTime::from_unix_timestamp(4105123200).unwrap().to_timezone(timezones::db::australia::MELBOURNE).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 39600);
+        let off = OffsetDateTime::from_unix_timestamp(4118083200).unwrap().to_timezone(timezones::db::australia::LORD_HOWE).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 37800);
+        let off = OffsetDateTime::from_unix_timestamp(4133980800).unwrap().to_timezone(timezones::db::pacific::AUCKLAND).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 46800);
+        let off = OffsetDateTime::from_unix_timestamp(5680281600).unwrap().to_timezone(timezones::db::america::SANTIAGO).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, -10800);
+        let off = OffsetDateTime::from_unix_timestamp(5695920000).unwrap().to_timezone(timezones::db::europe::LONDON).offset();
+        let (h, m, s) = off.as_hms();
+        let offs = (h as isize * 3600) + (m as isize * 60) + (s as isize);
+        assert_eq!(offs, 3600);
     }
 }
