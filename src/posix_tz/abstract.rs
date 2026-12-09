@@ -30,7 +30,7 @@ use crate::posix_tz::intermediate::ParsedTz;
 use crate::posix_tz::parser::Date;
 use crate::posix_tz::{Error, ParseError};
 use crate::timezone_impl::{Tz, TzOffset};
-use time::{OffsetDateTime, PrimitiveDateTime, Time, UtcOffset};
+use time::{Month, OffsetDateTime, PrimitiveDateTime, Time, UtcOffset};
 
 pub enum TzOrExpandedOffset<'a> {
     Expanded(ExpandedTzOffset<'a>),
@@ -74,6 +74,23 @@ pub struct ExpandedTz<'a> {
     rule: Option<Rule>,
 }
 
+fn month_to_ordered_u8(month: Month) -> u8 {
+    match month {
+        Month::January => 5,
+        Month::February => 6,
+        Month::March => 7,
+        Month::April => 8,
+        Month::May => 9,
+        Month::June => 10,
+        Month::July => 11,
+        Month::August => 12,
+        Month::September => 1,
+        Month::October => 2,
+        Month::November => 3,
+        Month::December => 4,
+    }
+}
+
 impl<'a> ExpandedTz<'a> {
     pub fn get_offset_utc(
         &self,
@@ -96,14 +113,14 @@ impl<'a> ExpandedTz<'a> {
                     })
                 }
                 Some(rule) => {
-                    let start = PrimitiveDateTime::new(
-                        rule.start.0.to_date(date_time.year())?,
-                        rule.start.1,
-                    )
-                    .assume_offset(self.std.offset);
-                    let end =
-                        PrimitiveDateTime::new(rule.end.0.to_date(date_time.year())?, rule.end.1)
-                            .assume_offset(dst.offset);
+                    let mut start_date = rule.start.0.to_date(date_time.year())?;
+                    let end_date = rule.end.0.to_date(date_time.year())?;
+                    if month_to_ordered_u8(Month::January) >= month_to_ordered_u8(start_date.month()) && month_to_ordered_u8(Month::January) <= month_to_ordered_u8(end_date.month()) {
+                        // If january is between start and end, then we have a problem and start_date must be one year earlier.
+                        start_date = start_date.replace_year(start_date.year() - 1).map_err(Error::ComponentRange)?;
+                    }
+                    let start = PrimitiveDateTime::new(start_date, rule.start.1).assume_offset(self.std.offset);
+                    let end = PrimitiveDateTime::new(end_date, rule.end.1).assume_offset(dst.offset);
                     if date_time >= &start && date_time < &end {
                         Ok(ExpandedTzOffset {
                             mode: dst,
