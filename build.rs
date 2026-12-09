@@ -43,14 +43,17 @@ const PARSE_FAILURE: &str = "Failed to parse one or more tz databse file(s)";
 #[derive(Debug, Deserialize, PartialEq)]
 #[serde(rename = "mapZone")]
 struct MapZone {
+    #[serde(rename = "@other")]
     other: String,
+    #[serde(rename = "@territory")]
     territory: String,
+    #[serde(rename = "@type")]
     r#type: String,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
 struct MapTimezones {
-    #[serde(rename = "$value")]
+    #[serde(rename = "#content")]
     content: Vec<MapZone>,
 }
 
@@ -67,7 +70,7 @@ struct SupplementalData {
     windows_zones: WindowsZones,
 }
 
-fn parse_win_cldr_db() -> phf_codegen::Map<String> {
+fn parse_win_cldr_db() -> phf_codegen::Map<'static, String> {
     let path = Path::new("etc_data/windowsZones.xml");
     let data = std::fs::read_to_string(path).expect("Failed to read windows CLDR database");
     let data: SupplementalData = from_str(&data).expect("Failed to parse windows CLDR database");
@@ -87,13 +90,15 @@ fn parse_win_cldr_db() -> phf_codegen::Map<String> {
                 str += ", ";
             }
         }
-        let zone_name_static = format!("&[{}]", str);
+        // Awfully broken new version of phf_codegen now requires code-duplication...
+        // This is probably one of the last crates using phf as it appears to become
+        // a pile of garbage!
         if mapping.territory == "001" {
-            map.entry(mapping.other, &zone_name_static);
+            map.entry(mapping.other, format!("&[{}]", str));
         } else {
             map.entry(
                 format!("{}/{}", mapping.other, mapping.territory),
-                &zone_name_static,
+                format!("&[{}]", str),
             );
         }
     }
@@ -221,7 +226,7 @@ fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table, tzdb: &Ha
         }
         writeln!(file, "    ]")?;
         writeln!(file, "}};")?;
-        map.entry(zone, &format!("&internal_tz_new(&{})", zone_name_static));
+        map.entry(zone, format!("&internal_tz_new(&{})", zone_name_static));
         root.insert(zone, zone_name_static);
     }
     let win_cldr_to_iana = parse_win_cldr_db();

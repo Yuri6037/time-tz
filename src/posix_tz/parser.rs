@@ -30,8 +30,8 @@ use nom::branch::alt;
 use nom::bytes::complete::{is_not, take_while_m_n};
 use nom::character::complete::{char as cchar, digit1};
 use nom::combinator::{eof, map_res, opt};
-use nom::sequence::{delimited, preceded, terminated, tuple};
-use nom::IResult;
+use nom::sequence::{delimited, preceded, terminated};
+use nom::{IResult, Parser};
 
 const TZNAME_MAX: usize = 16;
 
@@ -83,7 +83,7 @@ pub enum Tz<'a> {
 }
 
 fn quoted_name(input: &str) -> Result<'_, &str> {
-    delimited(cchar('<'), is_not("<>"), cchar('>'))(input)
+    delimited(cchar('<'), is_not("<>"), cchar('>')).parse(input)
 }
 
 fn unquoted_name(input: &str) -> Result<'_, &str> {
@@ -91,98 +91,98 @@ fn unquoted_name(input: &str) -> Result<'_, &str> {
 }
 
 fn name(input: &str) -> Result<'_, &str> {
-    alt((quoted_name, unquoted_name))(input)
+    alt((quoted_name, unquoted_name)).parse(input)
 }
 
 fn time_component(input: &str) -> Result<'_, u8> {
-    map_res(digit1, |v: &str| v.parse::<u8>())(input)
+    map_res(digit1, |v: &str| v.parse::<u8>()).parse(input)
 }
 
 fn time_component_opt(input: &str) -> Result<'_, u8> {
-    let (v, v1) = preceded(cchar(':'), time_component)(input)?;
+    let (v, v1) = preceded(cchar(':'), time_component).parse(input)?;
     Ok((v, v1))
 }
 
 fn sign(input: &str) -> Result<'_, char> {
-    alt((cchar('+'), cchar('-')))(input)
+    alt((cchar('+'), cchar('-'))).parse(input)
 }
 
 fn time(input: &str) -> Result<'_, Time> {
-    tuple((
+    (
         time_component,
         opt(time_component_opt),
         opt(time_component_opt),
-    ))(input)
+    ).parse(input)
     .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
 fn time_opt(input: &str) -> Result<'_, Time> {
     preceded(
         cchar('/'),
-        tuple((
+        (
             time_component,
             opt(time_component_opt),
             opt(time_component_opt),
-        )),
-    )(input)
+        ),
+    ).parse(input)
     .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
 fn offset(input: &str) -> Result<'_, Offset> {
-    let (input, (sign, time)) = tuple((opt(sign), time))(input)?;
+    let (input, (sign, time)) = (opt(sign), time).parse(input)?;
     let positive = sign.map(|v| v == '+').unwrap_or(true);
     Ok((input, Offset { positive, time }))
 }
 
 fn date_j(input: &str) -> Result<'_, Date> {
-    preceded(cchar('J'), map_res(digit1, |v: &str| v.parse::<u16>()))(input)
+    preceded(cchar('J'), map_res(digit1, |v: &str| v.parse::<u16>())).parse(input)
         .map(|(input, n)| (input, Date::J(n)))
 }
 
 fn date_n(input: &str) -> Result<'_, Date> {
-    map_res(digit1, |v: &str| v.parse::<u16>())(input).map(|(input, n)| (input, Date::N(n)))
+    map_res(digit1, |v: &str| v.parse::<u16>()).parse(input).map(|(input, n)| (input, Date::N(n)))
 }
 
 fn date_m(input: &str) -> Result<'_, Date> {
-    tuple((
+    (
         preceded(cchar('M'), map_res(digit1, |v: &str| v.parse::<u8>())),
         preceded(cchar('.'), map_res(digit1, |v: &str| v.parse::<u8>())),
         preceded(cchar('.'), map_res(digit1, |v: &str| v.parse::<u8>())),
-    ))(input)
+    ).parse(input)
     .map(|(input, (m, n, d))| (input, Date::M { m, n, d }))
 }
 
 fn date(input: &str) -> Result<'_, Date> {
-    alt((date_j, date_m, date_n))(input)
+    alt((date_j, date_m, date_n)).parse(input)
 }
 
 fn rule(input: &str) -> Result<'_, Rule> {
-    tuple((
-        preceded(cchar(','), tuple((date, opt(time_opt)))),
-        preceded(cchar(','), tuple((date, opt(time_opt)))),
-    ))(input)
+    (
+        preceded(cchar(','), (date, opt(time_opt))),
+        preceded(cchar(','), (date, opt(time_opt))),
+    ).parse(input)
     .map(|(input, (start, end))| (input, Rule { start, end }))
 }
 
 fn std(input: &str) -> Result<'_, Std<'_>> {
-    tuple((name, offset))(input).map(|(input, (name, offset))| (input, Std { name, offset }))
+    (name, offset).parse(input).map(|(input, (name, offset))| (input, Std { name, offset }))
 }
 
 fn dst(input: &str) -> Result<'_, Dst<'_>> {
-    tuple((name, opt(offset), opt(rule)))(input)
+    (name, opt(offset), opt(rule)).parse(input)
         .map(|(input, (name, offset, rule))| (input, Dst { name, offset, rule }))
 }
 
 fn tz_short(input: &str) -> Result<'_, Tz<'_>> {
-    preceded(cchar(':'), name)(input).map(|(input, name)| (input, Tz::Short(name)))
+    preceded(cchar(':'), name).parse(input).map(|(input, name)| (input, Tz::Short(name)))
 }
 
 fn tz_expanded(input: &str) -> Result<'_, Tz<'_>> {
-    tuple((std, opt(dst)))(input).map(|(input, (std, dst))| (input, Tz::Expanded { std, dst }))
+    (std, opt(dst)).parse(input).map(|(input, (std, dst))| (input, Tz::Expanded { std, dst }))
 }
 
 pub fn entry(input: &str) -> Result<'_, Tz<'_>> {
-    terminated(alt((tz_short, tz_expanded)), eof)(input)
+    terminated(alt((tz_short, tz_expanded)), eof).parse(input)
 }
 
 #[cfg(test)]

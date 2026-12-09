@@ -1,6 +1,6 @@
 [package]
 name = "time-tz"
-version = "4.0.1"
+version = "4.1.0"
 edition = "2024"
 authors = ["Yuri Edward <yuri6037@outlook.com>"]
 description = "Implementation of tz database (IANA) for the time Rust crate."
@@ -13,12 +13,12 @@ categories = ["date-and-time"]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-phf = "0.11.1"
+phf = "0.14.0"
 time = { version = "0.3.7", features = ["macros"] }
 cfg-if = "1.0.0"
 
-thiserror = { version = "1.0.30", optional = true }
-nom = { version = "7.1.0", optional = true }
+thiserror = { version = "2.0.21", optional = true }
+nom = { version = "8.0.0", optional = true }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 time = { version = "0.3.7", features = ["macros"] }
@@ -29,13 +29,13 @@ time = { version = "0.3.7", features = ["macros", "wasm-bindgen"] }
 wasm-bindgen = "0.2.87"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_System_Time", "Win32_Foundation"], optional = true }
+windows-sys = { version = "0.101.0", features = ["Win32_System_Time", "Win32_Foundation"], optional = true }
 
 [build-dependencies]
 parse-zoneinfo = { version = "0.5.0" }
-phf_codegen = "0.11.1"
-serde-xml-rs = "0.5.1"
-serde = { version = "1.0.136", features = ["derive"] }
+phf_codegen = "0.14.0"
+serde-xml-rs = "0.8.2"
+serde = { version = "1.0.230", features = ["derive"] }
 
 [features]
 default = ["db"]
