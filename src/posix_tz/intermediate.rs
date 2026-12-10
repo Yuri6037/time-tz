@@ -29,7 +29,7 @@
 use super::parser::Date;
 use super::parser::Offset;
 use super::parser::Time;
-use crate::posix_tz::parser::{entry, Dst, Std, Tz};
+use crate::posix_tz::parser::{Dst, Std, Tz, entry};
 use crate::posix_tz::{Error, ParseError, RangeError};
 use nom::Err;
 use time::{Duration, Month, Weekday};

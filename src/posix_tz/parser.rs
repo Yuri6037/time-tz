@@ -112,8 +112,9 @@ fn time(input: &str) -> Result<'_, Time> {
         time_component,
         opt(time_component_opt),
         opt(time_component_opt),
-    ).parse(input)
-    .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
+    )
+        .parse(input)
+        .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
 fn time_opt(input: &str) -> Result<'_, Time> {
@@ -124,7 +125,8 @@ fn time_opt(input: &str) -> Result<'_, Time> {
             opt(time_component_opt),
             opt(time_component_opt),
         ),
-    ).parse(input)
+    )
+    .parse(input)
     .map(|(input, (hh, mm, ss))| (input, Time { hh, mm, ss }))
 }
 
@@ -135,12 +137,15 @@ fn offset(input: &str) -> Result<'_, Offset> {
 }
 
 fn date_j(input: &str) -> Result<'_, Date> {
-    preceded(cchar('J'), map_res(digit1, |v: &str| v.parse::<u16>())).parse(input)
+    preceded(cchar('J'), map_res(digit1, |v: &str| v.parse::<u16>()))
+        .parse(input)
         .map(|(input, n)| (input, Date::J(n)))
 }
 
 fn date_n(input: &str) -> Result<'_, Date> {
-    map_res(digit1, |v: &str| v.parse::<u16>()).parse(input).map(|(input, n)| (input, Date::N(n)))
+    map_res(digit1, |v: &str| v.parse::<u16>())
+        .parse(input)
+        .map(|(input, n)| (input, Date::N(n)))
 }
 
 fn date_m(input: &str) -> Result<'_, Date> {
@@ -148,8 +153,9 @@ fn date_m(input: &str) -> Result<'_, Date> {
         preceded(cchar('M'), map_res(digit1, |v: &str| v.parse::<u8>())),
         preceded(cchar('.'), map_res(digit1, |v: &str| v.parse::<u8>())),
         preceded(cchar('.'), map_res(digit1, |v: &str| v.parse::<u8>())),
-    ).parse(input)
-    .map(|(input, (m, n, d))| (input, Date::M { m, n, d }))
+    )
+        .parse(input)
+        .map(|(input, (m, n, d))| (input, Date::M { m, n, d }))
 }
 
 fn date(input: &str) -> Result<'_, Date> {
@@ -160,25 +166,33 @@ fn rule(input: &str) -> Result<'_, Rule> {
     (
         preceded(cchar(','), (date, opt(time_opt))),
         preceded(cchar(','), (date, opt(time_opt))),
-    ).parse(input)
-    .map(|(input, (start, end))| (input, Rule { start, end }))
+    )
+        .parse(input)
+        .map(|(input, (start, end))| (input, Rule { start, end }))
 }
 
 fn std(input: &str) -> Result<'_, Std<'_>> {
-    (name, offset).parse(input).map(|(input, (name, offset))| (input, Std { name, offset }))
+    (name, offset)
+        .parse(input)
+        .map(|(input, (name, offset))| (input, Std { name, offset }))
 }
 
 fn dst(input: &str) -> Result<'_, Dst<'_>> {
-    (name, opt(offset), opt(rule)).parse(input)
+    (name, opt(offset), opt(rule))
+        .parse(input)
         .map(|(input, (name, offset, rule))| (input, Dst { name, offset, rule }))
 }
 
 fn tz_short(input: &str) -> Result<'_, Tz<'_>> {
-    preceded(cchar(':'), name).parse(input).map(|(input, name)| (input, Tz::Short(name)))
+    preceded(cchar(':'), name)
+        .parse(input)
+        .map(|(input, name)| (input, Tz::Short(name)))
 }
 
 fn tz_expanded(input: &str) -> Result<'_, Tz<'_>> {
-    (std, opt(dst)).parse(input).map(|(input, (std, dst))| (input, Tz::Expanded { std, dst }))
+    (std, opt(dst))
+        .parse(input)
+        .map(|(input, (std, dst))| (input, Tz::Expanded { std, dst }))
 }
 
 pub fn entry(input: &str) -> Result<'_, Tz<'_>> {
@@ -187,7 +201,7 @@ pub fn entry(input: &str) -> Result<'_, Tz<'_>> {
 
 #[cfg(test)]
 mod tests {
-    use crate::posix_tz::parser::{entry, Date, Dst, Offset, Rule, Std, Time, Tz};
+    use crate::posix_tz::parser::{Date, Dst, Offset, Rule, Std, Time, Tz, entry};
 
     #[test]
     fn basic() {

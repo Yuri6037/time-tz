@@ -93,8 +93,15 @@ pub enum OffsetError<T> {
 impl<T: Display> Display for OffsetError<T> {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            OffsetError::Ambiguous(a, b) => write!(f, "multiple offsets matches for the given date time in the given timezone ({} and {})", a, b),
-            OffsetError::Undefined => write!(f, "no offset found for the given date time in the given timezone")
+            OffsetError::Ambiguous(a, b) => write!(
+                f,
+                "multiple offsets matches for the given date time in the given timezone ({} and {})",
+                a, b
+            ),
+            OffsetError::Undefined => write!(
+                f,
+                "no offset found for the given date time in the given timezone"
+            ),
         }
     }
 }
