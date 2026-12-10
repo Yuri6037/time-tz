@@ -26,12 +26,12 @@
 // NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 // SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+use nom::IResult;
 use nom::branch::alt;
 use nom::bytes::complete::{is_not, take_while_m_n};
 use nom::character::complete::{char as cchar, digit1};
 use nom::combinator::{eof, map_res, opt};
 use nom::sequence::{delimited, preceded, terminated, tuple};
-use nom::IResult;
 
 const TZNAME_MAX: usize = 16;
 
@@ -187,7 +187,7 @@ pub fn entry(input: &str) -> Result<'_, Tz<'_>> {
 
 #[cfg(test)]
 mod tests {
-    use crate::posix_tz::parser::{entry, Date, Dst, Offset, Rule, Std, Time, Tz};
+    use crate::posix_tz::parser::{Date, Dst, Offset, Rule, Std, Time, Tz, entry};
 
     #[test]
     fn basic() {

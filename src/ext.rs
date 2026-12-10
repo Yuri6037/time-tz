@@ -28,7 +28,7 @@
 
 use time::{OffsetDateTime, PrimitiveDateTime};
 
-use crate::{timezones, zoned, Offset, OffsetError, OffsetResult, TimeZone, ToTimezone};
+use crate::{Offset, OffsetError, OffsetResult, TimeZone, ToTimezone, timezones, zoned};
 
 mod sealing {
     use crate::OffsetResult;
@@ -87,7 +87,10 @@ pub trait PrimitiveDateTimeExt: sealing::PrimitiveDateTimeExt {
     /// # Arguments
     ///
     /// * `tz`: the target timezone.
-    fn with_timezone<'a, T: TimeZone<'a>>(self, tz: &'a T) -> OffsetResult<zoned::ZonedDateTime<'a, T>>;
+    fn with_timezone<'a, T: TimeZone<'a>>(
+        self,
+        tz: &'a T,
+    ) -> OffsetResult<zoned::ZonedDateTime<'a, T>>;
 }
 
 pub trait OffsetResultExt<T>: sealing::OffsetResultExt {
@@ -120,7 +123,10 @@ impl PrimitiveDateTimeExt for PrimitiveDateTime {
         self.assume_offset(offset.to_utc())
     }
 
-    fn with_timezone<'a, T: TimeZone<'a>>(self, tz: &'a T) -> OffsetResult<zoned::ZonedDateTime<'a, T>> {
+    fn with_timezone<'a, T: TimeZone<'a>>(
+        self,
+        tz: &'a T,
+    ) -> OffsetResult<zoned::ZonedDateTime<'a, T>> {
         zoned::ZonedDateTime::from_local(self, tz)
     }
 }
