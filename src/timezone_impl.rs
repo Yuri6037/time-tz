@@ -135,26 +135,27 @@ impl Index<usize> for FixedTimespanSet {
 struct PosixOffset {
     offset: UtcOffset,
     is_dst: bool,
-    name: &'static str
+    name: &'static str,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 enum TzOffsetInner {
     Timespan(&'static FixedTimespan),
     #[cfg(feature = "posix-tz")]
-    Posix(PosixOffset)
+    Posix(PosixOffset),
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct TzOffset {
-    inner: TzOffsetInner
+    inner: TzOffsetInner,
 }
 
 impl Offset<'static> for TzOffset {
     fn to_utc(&self) -> UtcOffset {
         match &self.inner {
-            TzOffsetInner::Timespan(t) => UtcOffset::from_whole_seconds((t.utc_offset + t.dst_offset) as i32)
-                .unwrap(),
+            TzOffsetInner::Timespan(t) => {
+                UtcOffset::from_whole_seconds((t.utc_offset + t.dst_offset) as i32).unwrap()
+            }
             #[cfg(feature = "posix-tz")]
             TzOffsetInner::Posix(off) => off.offset,
         }
@@ -164,7 +165,7 @@ impl Offset<'static> for TzOffset {
         match &self.inner {
             TzOffsetInner::Timespan(t) => &t.name,
             #[cfg(feature = "posix-tz")]
-            TzOffsetInner::Posix(off) => &off.name
+            TzOffsetInner::Posix(off) => &off.name,
         }
     }
 
@@ -172,7 +173,7 @@ impl Offset<'static> for TzOffset {
         match &self.inner {
             TzOffsetInner::Timespan(t) => t.dst_offset > 0,
             #[cfg(feature = "posix-tz")]
-            TzOffsetInner::Posix(off) => off.is_dst
+            TzOffsetInner::Posix(off) => off.is_dst,
         }
     }
 }
@@ -191,7 +192,7 @@ fn get_offset_utc_beyond(tzstr: &'static str, date_time: &OffsetDateTime) -> Opt
             name: off.name(),
             offset: off.to_utc(),
             is_dst: off.is_dst(),
-        })
+        }),
     })
 }
 
@@ -201,7 +202,9 @@ impl TimeZone<'static> for Tz {
     fn get_offset_utc(&self, date_time: &OffsetDateTime) -> TzOffset {
         let timestamp = date_time.unix_timestamp();
         #[cfg(feature = "posix-tz")]
-        if let Some(tzstr) = self.set.tzstr && timestamp > TS_2100 {
+        if let Some(tzstr) = self.set.tzstr
+            && timestamp > TS_2100
+        {
             if let Some(off) = get_offset_utc_beyond(tzstr, date_time) {
                 return off;
             }
@@ -216,7 +219,9 @@ impl TimeZone<'static> for Tz {
     fn get_offset_local(&self, date_time: &OffsetDateTime) -> OffsetResult<Self::Offset> {
         let timestamp = date_time.unix_timestamp();
         #[cfg(feature = "posix-tz")]
-        if let Some(tzstr) = self.set.tzstr && timestamp > TS_2100 {
+        if let Some(tzstr) = self.set.tzstr
+            && timestamp > TS_2100
+        {
             if let Some(off) = get_offset_utc_beyond(tzstr, date_time) {
                 return Ok(off);
             }

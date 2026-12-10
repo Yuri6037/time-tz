@@ -115,12 +115,20 @@ impl<'a> ExpandedTz<'a> {
                 Some(rule) => {
                     let mut start_date = rule.start.0.to_date(date_time.year())?;
                     let end_date = rule.end.0.to_date(date_time.year())?;
-                    if month_to_ordered_u8(Month::January) >= month_to_ordered_u8(start_date.month()) && month_to_ordered_u8(Month::January) <= month_to_ordered_u8(end_date.month()) {
+                    if month_to_ordered_u8(Month::January)
+                        >= month_to_ordered_u8(start_date.month())
+                        && month_to_ordered_u8(Month::January)
+                            <= month_to_ordered_u8(end_date.month())
+                    {
                         // If january is between start and end, then we have a problem and start_date must be one year earlier.
-                        start_date = start_date.replace_year(start_date.year() - 1).map_err(Error::ComponentRange)?;
+                        start_date = start_date
+                            .replace_year(start_date.year() - 1)
+                            .map_err(Error::ComponentRange)?;
                     }
-                    let start = PrimitiveDateTime::new(start_date, rule.start.1).assume_offset(self.std.offset);
-                    let end = PrimitiveDateTime::new(end_date, rule.end.1).assume_offset(dst.offset);
+                    let start = PrimitiveDateTime::new(start_date, rule.start.1)
+                        .assume_offset(self.std.offset);
+                    let end =
+                        PrimitiveDateTime::new(end_date, rule.end.1).assume_offset(dst.offset);
                     if date_time >= &start && date_time < &end {
                         Ok(ExpandedTzOffset {
                             mode: dst,
