@@ -173,10 +173,15 @@ fn intermal_write_module_tree(
 ) -> std::io::Result<()> {
     writeln!(file, "pub mod {} {{", tree.name.to_lowercase())?;
     for zone in &tree.items {
-        writeln!(file, "pub const {}: &crate::timezone_impl::Tz = &crate::timezone_impl::internal_tz_new(&crate::timezones::{});", zone.name
-            .to_uppercase()
-            .replace('-', "_")
-            .replace('+', "_PLUS_"), zone.name_static)?;
+        writeln!(
+            file,
+            "pub const {}: &crate::timezone_impl::Tz = &crate::timezone_impl::internal_tz_new(&crate::timezones::{});",
+            zone.name
+                .to_uppercase()
+                .replace('-', "_")
+                .replace('+', "_PLUS_"),
+            zone.name_static
+        )?;
     }
     for subtree in tree.sub_modules.values() {
         intermal_write_module_tree(file, subtree)?;
@@ -192,7 +197,11 @@ fn get_zone_name_static(zone: &str) -> String {
         .to_uppercase()
 }
 
-fn internal_write_timezones(file: &mut BufWriter<File>, table: &Table, tzdb: &HashMap<String, String>) -> std::io::Result<()> {
+fn internal_write_timezones(
+    file: &mut BufWriter<File>,
+    table: &Table,
+    tzdb: &HashMap<String, String>,
+) -> std::io::Result<()> {
     let zones: BTreeSet<&String> = table.zonesets.keys().chain(table.links.keys()).collect();
     let mut map = phf_codegen::Map::new();
     let mut root = ModuleTree::new("db");
@@ -280,11 +289,7 @@ fn main() {
             if let Some(i) = v.find('#') {
                 v.truncate(i);
             }
-            if v.is_empty() {
-                None
-            } else {
-                Some(v)
-            }
+            if v.is_empty() { None } else { Some(v) }
         });
     let mut builder = TableBuilder::new();
     for line in lines {
